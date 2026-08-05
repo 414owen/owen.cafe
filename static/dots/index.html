@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Wave animation">
+  <title>Waves</title>
+  <link rel="icon" href="/favicon.svg">
+  <style>
+    * { margin: 0; padding: 0; overflow: hidden }
+    body, svg {
+      width: 100vw;
+      height: 100vh;
+      background: #111;
+      color: #eee;
+      font-family: Sans;
+    }
+    #inputs {
+      padding: 1em;
+      position: absolute;
+      border: 1px solid #111;
+      transition: 0.3s background;
+    }
+    #inputs label {
+      margin-left: 0.5em;
+      color: transparent;
+      transition: 0.3s color;
+    }
+    #inputs:hover {
+      background: #111;
+      border: 1px solid #555;
+    }
+    #inputs:hover label {
+      color: #eee;
+    }
+    line { stroke: #fff; stroke-width: 0.3 }
+  </style>
+</head>
+<body>
+  <noscript>Enable javascript to view</noscript>
+
+  <table id="inputs">
+  <tbody>
+    <tr>
+      <td><input id="radius" type="range" min="0.4" max="1.2" value="0.6" step="0.1"/></td>
+      <td><label for="radius">radius</label></td>
+    </tr>
+    <tr>
+      <td><input id="num_rings" type="range" min="1" max="20" value="10"/></td>
+      <td><label for="num_rings">num_rings</label></td>
+    </tr>
+    <tr>
+      <td><input id="speed" type="range" min="0" max="100" value="3"/></td>
+      <td><label for="speed">speed</label></td>
+    </tr>
+    <tr>
+      <td><input id="speed_diff" type="range" min="0.1" max="3" value="1" step="0.1"/></td>
+      <td><label for="speed_diff">speed_diff</label></td>
+    </tr>
+    <tr>
+      <td><input id="dot_radius" type="range" min="0.1" max="4" value="0.8" step="0.2"/></td>
+      <td><label for="dot_radius">dot_radius</label></td>
+    </tr>
+    <tr>
+      <td><input id="dots_per_ring" type="range" min="2" max="10" value="3"/></td>
+      <td><label for="dots_per_ring">dots_per_ring</label></td>
+    </tr>
+    <tr>
+      <td><input id="extra_dots_per_ring" type="range" min="1" max="5" value="3"/></td>
+      <td><label for="extra_dots_per_ring">extra_dots_per_ring</label></td>
+    </tr>
+  </tbody>
+  </table>
+
+  <svg viewbox="0 0 200 80" id="canvas" fill="#eee">
+  </svg>
+  <script>
+    let svg = document.getElementById("canvas");
+
+    const W = 200;
+    const H = 80;
+    const CX = W/2;
+    const CY = H/2;
+    const { cos, sin, PI } = Math;
+
+    const el = (tag, attrs = {}, children = []) => {
+      const res = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const k in attrs) {
+        res.setAttribute(k, attrs[k]);
+      }
+      for (const child of children) {
+        res.appendChild(child);
+      }
+      return res;
+    };
+
+    // Config
+    const config = {};
+
+    for (const input of document.querySelectorAll("#inputs input")) {
+      config[input.id] = parseFloat(input.value);
+      input.addEventListener("input", e => {
+        config[e.target.id] = parseFloat(e.target.value);
+        render();
+      });
+    }
+
+    const render = () => {
+      svg.innerHTML = "";
+      const {
+        // In terms of viewport width
+        radius,
+        num_rings,
+        dots_per_ring,
+        extra_dots_per_ring,
+        dot_radius,
+        speed,
+        speed_diff,
+      } = config;
+
+      const ring_dist = (radius * W / 2) / num_rings;
+
+      const rot_duration = i => `${10 * 60 / speed * (num_rings / (i * speed_diff))}s`;
+
+      for (let j = 0; j <= num_rings; j++) {
+        const dots_in_ring = dots_per_ring + extra_dots_per_ring * j;
+        const g = el("g", {}, [
+          el("animateTransform", {
+            attributeName: "transform",
+            dur: rot_duration(j),
+            type: "rotate",
+            repeatCount: "indefinite",
+            from: `0 ${CX} ${CY}`,
+            to: `360 ${CX} ${CY}`,
+          })
+        ]);
+        svg.appendChild(g);
+
+        const dist = ring_dist * j;
+        for (let i = 0; i < dots_in_ring; i++) {
+          const ang = i * (2 * PI / dots_in_ring);
+          const cx = CX + sin(ang) * dist;
+          const cy = CY + cos(ang) * dist;
+          const dot = el("circle", {
+            cx,
+            cy,
+            r: dot_radius
+          });
+          g.appendChild(dot);
+          if (j == 0) break;
+        }
+      }
+    };
+    render();
+      
+
+/*
+      const FLAT_PATH = `M ${WAVE_W/2} 2 q 0 0 0 0 q 0 0 0 0 q 0 0 0 0 q 0 0 0 0`;
+      const Y = SEA_START - j * (SEA_START - SEA_END) / ROWS;
+      for (let i = 0; i < WAVES_IN_ROW; i++) {
+        const X = i * (W - WAVE_W) / (WAVES_IN_ROW - 1);
+        svg.appendChild(el("path", {
+          fill: "#fff",
+          transform: `translate(${X}, ${Y})`
+        }, [
+          el("animate", {
+            attributeName: "d",
+            dur: `${WAVE_DUR}s`,
+            fill: "freeze",
+            repeatCount: "indefinite",
+            calcMode: "spline",
+            keyTimes: "0;0.1;0.2;1",
+            keySplines: "0.4 0 0.5 1;0.4 0 0.5 1;0.4 0 0.5 1",
+            begin: `${Math.random() * WAVE_DUR}s`,
+            values: `${FLAT_PATH};M 0 ${WAVE_H} Q ${WAVE_W_3_8} ${WAVE_H} ${WAVE_W/2} 0 Q ${WAVE_W_M3_8} ${WAVE_H} ${WAVE_W} ${WAVE_H} Q ${WAVE_W_M3_8} ${WAVE_H} ${WAVE_W/2} ${WAVE_H/2} Q ${WAVE_W_3_8} ${WAVE_H} 0 ${WAVE_H};${FLAT_PATH};${FLAT_PATH}`,
+          })
+        ]));
+      }
+*/
+
+  </script>
+</body>
+</html>
