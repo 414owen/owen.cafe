@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Myelinator - Jazz Guitar Exercises</title>
+<meta name="description" content="Jazz guitar exercises in sheet music: scales, triads, arpeggios, shell voicings, chords and finger exercises. Track timed practice sessions at any tempo.">
+<link rel="stylesheet" href="styles.css?v=9">
+</head>
+<body>
+<header class="app-bar">
+  <a class="app-brand" href="#/">Myelinator</a>
+  <nav class="app-nav" aria-label="Main">
+    <a href="#/" data-nav="home">Home</a>
+    <a href="#/library" data-nav="library">Library</a>
+    <a href="#/lessons" data-nav="lessons">Lessons</a>
+    <a href="#/progress" data-nav="progress">Progress</a>
+    <a href="#/settings" data-nav="settings">Settings</a>
+  </nav>
+</header>
+
+<header class="hero" id="home-hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <h1>Ready to practice?</h1>
+      <p class="cue-line" id="cue-line" hidden></p>
+      <div class="home-links">
+        <a class="btn ghost" href="#/library">Library</a>
+        <a class="btn ghost" href="#/lessons">Lessons</a>
+        <a class="btn ghost" href="#/progress">Progress</a>
+      </div>
+    </div>
+    <div class="ring-card" aria-label="Overall progress">
+      <svg class="ring" viewBox="0 0 160 160" role="img" aria-label="Overall mastery">
+        <circle class="ring-bg" cx="80" cy="80" r="66"></circle>
+        <circle class="ring-fg" id="ring-fg" cx="80" cy="80" r="66"></circle>
+      </svg>
+      <div class="ring-center">
+        <span id="overall-pct">0%</span>
+        <small id="rank-label">Beginner</small>
+      </div>
+      <div class="ring-stats">
+        <div><strong id="stat-minutes">0</strong><span>minutes</span></div>
+        <div><strong id="stat-sessions">0</strong><span>sessions</span></div>
+        <div><strong id="stat-streak">0</strong><span>day streak</span></div>
+        <div><strong id="stat-mastered">0 / 0</strong><span>exercises mastered</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="review-strip" hidden></div>
+  <div class="global-search" id="global-search-wrap" hidden>
+    <label for="global-search">Search all exercises</label>
+    <input id="global-search" type="search" placeholder="Search exercises, keys, chords..." autocomplete="off">
+  </div>
+  <section id="view-home">
+  <section class="about">
+    <h2 class="page-section-title">Suggested next exercises</h2>
+    <ol id="suggestions" class="suggestions"></ol>
+  </section>
+  </section>
+
+  <section id="view-library" hidden>
+    <h2 class="page-title">Library</h2>
+    <p class="page-intro">Choose a category to browse its exercises.</p>
+    <div id="category-descriptions" class="about-grid"></div>
+  </section>
+  <section id="view-lessons" hidden>
+    <h2 class="page-title">Lessons</h2>
+    <p class="lesson-intro">The one plan here is Al Di Meola and Bob Aslanian, A Guide to Chords, Scales, &amp; Arpeggios (1985), in ten lessons, each roughly two weeks of daily practice.</p>
+    <div id="lesson-cards" class="lesson-cards"></div>
+  </section>
+  <section id="view-progress" hidden>
+    <h2 class="page-title">Progress</h2>
+    <h3 class="page-section-title">Graphs of your progress</h3>
+    <div id="progress-graphs"></div>
+    <h3 class="page-section-title">Recent practice</h3>
+    <div id="history-list" class="history"><p class="muted">No sessions yet. Press Start on any exercise when you begin practising.</p></div>
+    <h3 class="page-section-title">How progress is calculated</h3>
+    <div class="mastery">
+      <div class="mastery-requirements">
+        <div class="mastery-card">
+          <strong class="mastery-stat">8</strong>
+          <span>sessions worth of five-minute practice at full quality</span>
+        </div>
+        <span class="mastery-and" aria-hidden="true">and</span>
+        <div class="mastery-card">
+          <strong class="mastery-stat">1 run</strong>
+          <span>at the exercise target tempo</span>
+        </div>
+      </div>
+      <div class="mastery-split" role="img" aria-label="The mastery score is 55 percent repetitions and 45 percent tempo">
+        <span class="mastery-split-reps">55% repetitions</span>
+        <span class="mastery-split-tempo">45% tempo</span>
+      </div>
+      <p class="mastery-caption">Slow repetitions move the score most, and the last part demands speed.</p>
+      <div class="mastery-credits" aria-label="Session credit by quality">
+        <span><strong>Clean</strong> 1.0</span>
+        <span><strong>Almost</strong> 0.7</span>
+        <span><strong>Messy</strong> 0.4</span>
+        <span class="mastery-credit-note">Shorter runs count in proportion to their length</span>
+      </div>
+      <ul class="mastery-notes">
+        <li>Guitar music is written one octave higher than it sounds, so the lowest written note here is the open low E string.</li>
+        <li>Fingerings, when shown, sit next to each note on the staff. They give the left-hand finger, with 1 to 4 for fingers and 0 for an open string.</li>
+      </ul>
+    </div>
+  </section>
+  <section id="view-settings" hidden>
+    <h2 class="page-title">Settings</h2>
+    <h3 class="page-section-title">Practice options</h3>
+    <p class="options-intro">Optional techniques. Each works on its own and all are off by default.</p>
+    <div class="options-grid">
+      <label><input type="checkbox" data-option="spaced"><span><strong>Spaced review</strong><small>Due-date queue for started exercises. Sessions on the same day as the previous one count half toward mastery.</small></span></label>
+      <label><input type="checkbox" data-option="recall"><span><strong>Recall first</strong><small>On exercises you have practised before, the staff stays hidden until you play from memory and reveal it.</small></span></label>
+      <label><input type="checkbox" data-option="interleave"><span><strong>Mixed review</strong><small>A short queue mixing categories, done one exercise at a time in the sheet-music view.</small></span></label>
+      <label><input type="checkbox" data-option="fade"><span><strong>Fade fingerings</strong><small>With fingerings on, they disappear after two sessions per exercise. Reveal them once from the sheet-music view if stuck.</small></span></label>
+      <label><input type="checkbox" data-option="calibration"><span><strong>Calibration notes</strong><small>Predict how a run will feel before logging it, and jot what went wrong. Predictions and notes appear in your history.</small></span></label>
+      <label><input type="checkbox" data-option="goals"><span><strong>Goals and cues</strong><small>Each card shows the next milestone to mastery, and your daily cue line appears at the top of the page.</small></span></label>
+      <label class="cue-row" id="cue-row"><span>Daily cue</span><input type="text" id="cue-input" placeholder="after morning coffee" autocomplete="off" disabled></label>
+      <label><input type="checkbox" data-option="loop"><span><strong>Loop one bar</strong><small>In the sheet-music view, highlight a single bar and dim the rest so you can drill just that bar.</small></span></label>
+    </div>
+    <h3 class="page-section-title">Your data</h3>
+    <p class="page-intro">Export a backup of the practice sessions stored in this browser, import a backup and merge it with the sessions already here or replace them, or erase everything stored here.</p>
+    <div class="manage-controls">
+      <button id="export-btn" class="btn ghost" type="button">Export progress</button>
+      <button id="import-btn" class="btn ghost" type="button">Import progress</button>
+      <input id="import-file" type="file" accept="application/json,.json" hidden>
+      <button id="reset-btn" class="btn ghost danger" type="button">Reset progress</button>
+    </div>
+    <p id="import-status" class="manage-status" role="status"></p>
+  </section>
+  <section id="view-category" hidden>
+    <button id="category-back" class="btn ghost small" type="button">All categories</button>
+    <div class="category-head">
+      <h2 id="category-title"></h2>
+      <p class="category-progress"><span id="category-progress-line" class="pill category-progress-pill"></span></p>
+      <p id="category-blurb"></p>
+    </div>
+    <section class="toolbar" aria-label="Filter exercises">
+      <div class="toolbar-row">
+        <div class="search-field" id="search-field">
+          <div class="search-control">
+            <input id="search" type="search" placeholder="Search exercises, keys, chords..." aria-label="Search exercises" autocomplete="off">
+            <button id="search-clear" class="search-clear" type="button" aria-label="Clear search" hidden>Clear search</button>
+          </div>
+        </div>
+        <div class="toolbar-field">
+          <label for="key-filter">Key</label>
+          <select id="key-filter" aria-label="Filter by key"></select>
+        </div>
+        <div class="toolbar-field">
+          <label for="sort-select">Sort</label>
+          <select id="sort-select" aria-label="Sort exercises">
+            <option value="curriculum">Curriculum order</option>
+            <option value="title">Title A-Z</option>
+            <option value="least">Least practised first</option>
+            <option value="mastery">Highest mastery first</option>
+            <option value="status">Not started first</option>
+          </select>
+        </div>
+      </div>
+    </section>
+    <section class="grid" id="grid" aria-live="polite"></section>
+    <div class="pager-row">
+      <p class="result-line" id="result-line" role="status"></p>
+      <nav class="pager" id="pager" aria-label="Pages"></nav>
+    </div>
+  </section>
+</main>
+
+<div id="metronome-bar" aria-label="Metronome">
+  <span id="metronome-pulse" aria-hidden="true"></span>
+  <span class="metronome-label">Metronome</span>
+  <span id="metronome-status" role="status">Not running - press Start on an exercise</span>
+  <label class="metronome-volume">Volume
+    <input id="metronome-volume" type="range" min="0" max="100" step="1" value="70" aria-label="Metronome volume">
+    <span id="metronome-volume-value">70%</span>
+  </label>
+</div>
+
+<div id="session-toast" role="status" aria-live="polite" hidden>
+  <p class="toast-eyebrow" id="session-toast-eyebrow">Session logged</p>
+  <h3 id="session-toast-title"></h3>
+  <div class="toast-rule" aria-hidden="true"><i></i></div>
+  <p class="toast-detail" id="session-toast-detail"></p>
+  <p class="toast-progress" id="session-toast-progress"></p>
+</div>
+
+<div class="modal-backdrop" id="modal-backdrop" hidden>
+  <button id="modal-prev" class="lesson-nav lesson-prev" type="button" aria-label="Previous exercise" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-close" id="modal-close" type="button" aria-label="Close">✕</button>
+    <div id="modal-exercise-view">
+    <p class="eyebrow" id="modal-cat"></p>
+    <h2 id="modal-title"></h2>
+    <p id="modal-desc" class="modal-desc"></p>
+    <p id="modal-source" class="source-line" hidden></p>
+    <div class="staff-controls">
+      <label class="switch-row">
+        <span class="switch"><input type="checkbox" id="fingering-toggle" class="fingering-toggle"><span class="slider"></span></span>
+        <span>Show fingerings</span>
+      </label>
+    </div>
+    <div id="modal-staff" class="modal-staff"></div>
+    <div class="lesson-actions" id="modal-nav-row" hidden><span id="modal-nav-counter" role="status"></span></div>
+    <div id="loop-controls" class="loop-controls" hidden>
+      <button id="loop-prev" class="btn small" type="button">Previous bar</button>
+      <span id="loop-label"></span>
+      <button id="loop-next" class="btn small" type="button">Next bar</button>
+    </div>
+    <button id="modal-fingering-reveal" class="btn small" type="button" hidden>Show fingerings once</button>
+    <div class="modal-meta" id="modal-meta"></div>
+    <button id="modal-progress-btn" type="button" class="progress-status" aria-label="View the progress breakdown for this exercise">
+      <span class="progress-status-label">Progress</span>
+      <span class="progress-status-bar" aria-hidden="true"><i id="modal-progress-fill"></i></span>
+      <span id="modal-progress-pct">0%</span>
+    </button>
+    <div id="calibration-row" hidden>
+      <fieldset class="quality" id="modal-predict">
+        <legend>Predict first: how will this run feel?</legend>
+        <label><input type="radio" name="predict" value="clean"> Clean</label>
+        <label><input type="radio" name="predict" value="almost"> Almost</label>
+        <label><input type="radio" name="predict" value="messy"> Messy</label>
+      </fieldset>
+      <label class="note-row">Note (optional)
+        <input type="text" id="modal-note" class="text-input" placeholder="e.g. rushed the chord changes" autocomplete="off">
+      </label>
+    </div>
+    <div class="logrow modal-log">
+      <label>Tempo
+        <span class="bpm-wrap"><input id="modal-bpm" type="number" min="30" max="300" step="1"><em>bpm</em></span>
+      </label>
+      <div class="stop-buttons" id="modal-stop-buttons" data-practice-stop hidden>
+        <button class="btn stop-btn" type="button" data-stop-quality="clean" aria-label="Stop and log as clean"><span aria-hidden="true">😊</span> Clean</button>
+        <button class="btn stop-btn" type="button" data-stop-quality="almost" aria-label="Stop and log as almost"><span aria-hidden="true">🙂</span> Almost</button>
+        <button class="btn stop-btn" type="button" data-stop-quality="messy" aria-label="Stop and log as messy"><span aria-hidden="true">🙁</span> Messy</button>
+      </div>
+      <button id="modal-practice-btn" class="btn primary" type="button" data-practice-timer>Start</button>
+      <button id="modal-cancel-btn" class="btn ghost" type="button" data-practice-cancel title="Stop without logging this run" aria-label="Cancel this practice run without logging it" hidden>Cancel</button>
+      <button id="modal-listen-btn" class="btn ghost" type="button"><span aria-hidden="true">▶</span> Play</button>
+    </div>
+    <button id="modal-undo" class="btn ghost" type="button"><span aria-hidden="true">↩</span> Undo last session</button>
+    <button id="modal-mixed-next" class="btn primary small" type="button" hidden></button>
+    </div>
+    <div id="modal-progress-view" hidden>
+      <button id="modal-progress-back" type="button" class="btn ghost progress-back"><span aria-hidden="true">←</span> Back to exercise</button>
+      <h2 id="modal-progress-title"></h2>
+      <div id="modal-progress-summary" class="modal-meta"></div>
+      <div id="modal-progress-charts"></div>
+      <div id="modal-history" class="modal-history"></div>
+    </div>
+  </div>
+  <button id="modal-next" class="lesson-nav lesson-next" type="button" aria-label="Next exercise" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+
+<div id="lesson-overlay" hidden>
+  <button id="lesson-prev" class="lesson-nav lesson-prev" type="button" aria-label="Previous exercise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="modal lesson-panel" role="dialog" aria-modal="true" aria-labelledby="lesson-overlay-title">
+    <button class="modal-close" id="lesson-close" type="button" aria-label="Close lesson">&times;</button>
+    <p class="eyebrow" id="lesson-overlay-eyebrow"></p>
+    <p class="eyebrow" id="lesson-overlay-cats"></p>
+    <h2 id="lesson-overlay-title"></h2>
+    <p id="lesson-overlay-step" class="lesson-step-text"></p>
+    <p id="lesson-overlay-desc" class="modal-desc"></p>
+    <div class="staff-controls">
+      <label class="switch-row">
+        <span class="switch"><input type="checkbox" id="lesson-fingering-toggle" class="fingering-toggle"><span class="slider"></span></span>
+        <span>Show fingerings</span>
+      </label>
+    </div>
+    <div id="lesson-staff" class="modal-staff lesson-staff"></div>
+    <div class="lesson-actions">
+      <span id="lesson-overlay-counter" role="status"></span>
+    </div>
+    <div class="logrow modal-log">
+      <label>Tempo
+        <span class="bpm-wrap"><input id="lesson-bpm" type="number" min="30" max="300" step="1"><em>bpm</em></span>
+      </label>
+      <div class="stop-buttons" id="lesson-stop-buttons" data-practice-stop hidden>
+        <button class="btn stop-btn" type="button" data-stop-quality="clean" aria-label="Stop and log as clean"><span aria-hidden="true">😊</span> Clean</button>
+        <button class="btn stop-btn" type="button" data-stop-quality="almost" aria-label="Stop and log as almost"><span aria-hidden="true">🙂</span> Almost</button>
+        <button class="btn stop-btn" type="button" data-stop-quality="messy" aria-label="Stop and log as messy"><span aria-hidden="true">🙁</span> Messy</button>
+      </div>
+      <button id="lesson-practice-btn" class="btn primary" type="button" data-practice-timer>Start</button>
+      <button id="lesson-cancel-btn" class="btn ghost" type="button" data-practice-cancel title="Stop without logging this run" aria-label="Cancel this practice run without logging it" hidden>Cancel</button>
+      <button id="lesson-listen-btn" class="btn ghost" type="button"><span aria-hidden="true">▶</span> Play</button>
+    </div>
+  </div>
+  <button id="lesson-next" class="lesson-nav lesson-next" type="button" aria-label="Next exercise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+
+<div class="modal-backdrop import-backdrop" id="import-backdrop" hidden>
+  <div class="modal import-dialog" role="dialog" aria-modal="true" aria-labelledby="import-title">
+    <h2 id="import-title">Import progress</h2>
+    <p id="import-summary" class="import-summary"></p>
+    <fieldset class="import-choices">
+      <legend>What should happen to the sessions already stored in this browser?</legend>
+      <label><input type="radio" name="import-mode" value="merge" checked><span><strong>Merge</strong><small>Add the sessions from the file to the ones already here, skipping any that are already present. Use this to combine progress from different machines.</small></span></label>
+      <label><input type="radio" name="import-mode" value="replace"><span><strong>Replace</strong><small>Erase the sessions already here and use only the sessions from the file.</small></span></label>
+    </fieldset>
+    <p id="import-dialog-detail" class="manage-status" role="status"></p>
+    <div class="import-actions">
+      <button id="import-cancel-btn" class="btn ghost" type="button">Cancel</button>
+      <button id="import-confirm-btn" class="btn primary" type="button">Import sessions</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop chord-diagram-backdrop" id="chord-diagram-backdrop" hidden>
+  <div class="modal chord-diagram" role="dialog" aria-modal="true" aria-labelledby="chord-diagram-title">
+    <button class="modal-close" id="chord-diagram-close" type="button" aria-label="Close chord diagram">&times;</button>
+    <h2 id="chord-diagram-title"></h2>
+    <p id="chord-diagram-detail" class="chord-diagram-detail"></p>
+    <div id="chord-diagram-box"></div>
+    <p class="chord-diagram-note">The grip written for this chord in the exercise. Numbers in the dots are left-hand fingers, a circle above the diagram is an open string and a cross is a string that is not played.</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+<script src="app.js?v=9"></script>
+</body>
+</html>
