@@ -3,5 +3,5 @@
   <div>Owen</div>
   <br/>
   <h2>I like</h2>
-  {{ partial "showcase.html" $.Site.Data.interests.els }}
+  {{ partial "showcase.html" (index (hugo.Data) "interests").els }}
 {{ end }}

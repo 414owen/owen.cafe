@@ -1,5 +1,5 @@
 baseURL = 'https://owen.cafe/'
-languageCode = 'en'
+locale = 'en'
 title = 'owen.cafe'
 theme = 'owen.cafe'
 
@@ -37,3 +37,8 @@ noClasses = false
 
 [params]
 Description = "Owen's personal website and portfolio"
+[params.author]
+  name = "Owen Shepherd"
+
+[module.hugoVersion]
+min = "0.172.4"

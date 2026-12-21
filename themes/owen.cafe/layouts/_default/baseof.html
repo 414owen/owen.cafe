@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ .Site.LanguageCode | default "en" }}">
+<html lang="{{ .Site.Language.Locale | default "en" }}">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
-  <meta name="description" content="{{ if .Params.summary }}{{ .Params.summary }}{{ else if .Site.Params.Description }}{{ .Site.Params.Description }}{{ else }}Something hardcoded{{ end }}"/>
+  <meta name="description" content="{{ if .RawSummary }}{{ .RawSummary }}{{ else if .Site.Params.Description }}{{ .Site.Params.Description }}{{ else }}Something hardcoded{{ end }}"/>
   <meta name="darkreader-lock"/>
   <title>{{ .Title }}</title>
 
@@ -14,7 +14,7 @@
 
   {{/* Square */}}
   {{ if false }}
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' style='background:%23{{ $.Site.Data.style.colors.highlight }}'></svg>"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' style='background:%23{{ (index (hugo.Data) "style").colors.highlight }}'></svg>"/>
   {{ end }}
 
   {{ $syntax := resources.Get "css/syntax.css" | minify | fingerprint }}
