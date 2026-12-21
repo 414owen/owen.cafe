@@ -1,4 +1,4 @@
-{{ with $.Site.Data.style }}
+{{ with (index (hugo.Data) "style") }}
 
 html {
   font-size: 16px;
@@ -291,7 +291,7 @@ main {
   opacity: 1;
 }
 
-{{ range $.Site.Data.interests.els }}
+{{ range (index (hugo.Data) "interests").els }}
 
 #showcase > input[id={{ .name | urlize }}]:checked ~ .items > [data-item={{ .name | urlize }}] {
   opacity: 1;
