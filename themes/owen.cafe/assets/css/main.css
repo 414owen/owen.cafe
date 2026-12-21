@@ -485,6 +485,85 @@ pre {
   overflow: auto;
 }
 
+.lightbox-trigger {
+  cursor: zoom-in;
+  display: block;
+}
+
+.lightbox {
+  align-items: center;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  opacity: 0;
+  position: fixed;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+  visibility: hidden;
+  z-index: 1000;
+}
+
+.lightbox:target {
+  opacity: 1;
+  visibility: visible;
+}
+
+.lightbox-backdrop {
+  background: rgba(17, 17, 17, 0.92);
+  cursor: initial;
+  inset: 0;
+  position: absolute;
+}
+
+.lightbox-dialog {
+  height: auto;
+  max-width: 1200px;
+  position: relative;
+  width: fit-content;
+  max-height: 100vh;
+  z-index: 1;
+  padding: {{ .padding }}px;
+}
+
+.lightbox-close {
+  background: {{ .purple_bg_hover }};
+  border-radius: 999px;
+  width: {{ .padding }}px;
+  height: {{ .padding }}px;
+  position: absolute;
+  right: {{ div .padding 2 }}px;
+  top: {{ div .padding 2 }}px;
+  text-decoration: none;
+  z-index: 2;
+}
+
+.lightbox-close::before,
+.lightbox-close::after {
+  width: 1.25rem;
+  height: 2px;
+  background: currentColor;
+  content: "";
+  left: 50%;
+  position: absolute;
+  top: 50%;
+  transform-origin: center;
+}
+
+.lightbox-close::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.lightbox-close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.lightbox .lightbox-media {
+  width: auto;
+  height: auto;
+  margin: 0 !important;
+  max-width: 100% !important;
+  max-height: calc(100vh - {{ .padding }}px * 2);
+}
+
 .time-tags {
   display: flex;
   justify-content: space-between;
