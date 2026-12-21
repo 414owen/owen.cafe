@@ -39,3 +39,6 @@ noClasses = false
 Description = "Owen's personal website and portfolio"
 [params.author]
   name = "Owen Shepherd"
+
+[module.hugoVersion]
+min = "0.172.4"
