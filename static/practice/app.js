@@ -2056,7 +2056,6 @@ function computeFingerings(ex){
       for (var i = start; i < strings.length; i++){ picked.push(strings[i]); choose(i+1, picked); picked.pop(); }
     })(0, []);
     var octaveOptions = baseNotes.map(function(n){
-      if (ev.pinNotes) return [0];
       if (ev.bassString && n === bassNote) return [0];
       var opts = [0];
       if (n.m + 12 <= 76) opts.push(1);
@@ -2064,6 +2063,9 @@ function computeFingerings(ex){
       return opts;
     });
     var best = null, bestScore = 1e18;
+    var fallbackBest = null, fallbackScore = 1e18;
+    var spanBest = null, spanScore = 1e18;
+    var barreBest = null, barreScore = 1e18;
     var chosen = new Array(baseNotes.length);
     (function tryOctaves(idx){
       if (idx === baseNotes.length){
@@ -2071,6 +2073,10 @@ function computeFingerings(ex){
           return chosen[i] === 0 ? n : {l:n.l, a:n.a, o:n.o + chosen[i], m:n.m + 12*chosen[i]};
         });
         var notes = shifted.slice().sort(function(a,b){ return a.m - b.m; });
+        // A pinned inversion keeps its bass tone lowest, so the chord stays in that inversion.
+        // Any tone may still move an octave, bass tone included, since close position at
+        // the written register is often unplayable in one hand position.
+        if (ev.pinNotes && (notes[0].l !== bassNote.l || notes[0].a !== bassNote.a)) return;
         for (var q = 1; q < notes.length; q++) if (notes[q].m === notes[q-1].m) return;
         var raised = chosen.reduce(function(a,b){ return a + b; }, 0);
         var spreadPenalty = (notes[notes.length-1].m - notes[0].m) * 0.25 + raised * 0.5;
@@ -2091,13 +2097,32 @@ function computeFingerings(ex){
           if (!ev.bassString && combo[0] !== 6 && combo[0] !== 5) score += 6;
           if (!ev.pinNotes && ev.rootL !== undefined && (notes[0].l !== ev.rootL || notes[0].a !== ev.rootA)) score += 6;
           if (prevAvgFret !== null) score += Math.abs(avg - prevAvgFret) * 1.2;
+          if (score < fallbackScore){ fallbackScore = score; fallbackBest = {combo: combo.slice(), frets: frets.slice(), notes: notes}; }
+          // Separated runs at one fret take separate fingers, so no finger ever covers
+          // strings with another string between them. Count those runs against the four fingers.
+          var fretStrings = {};
+          combo.forEach(function(s, i){
+            if (frets[i] > 0) (fretStrings[frets[i]] = fretStrings[frets[i]] || []).push(s);
+          });
+          var fingerRuns = 0;
+          Object.keys(fretStrings).forEach(function(fretKey){
+            var group = fretStrings[fretKey];
+            fingerRuns++;
+            for (var gi = 1; gi < group.length; gi++) if (group[gi-1] - group[gi] > 1) fingerRuns++;
+          });
+          var barreGap = fingerRuns > 4;
+          // A grip spanning more than three frets cannot be fingered in one hand position.
+          if (span > 3 && barreGap) return;
+          if (barreGap && score < spanScore){ spanScore = score; spanBest = {combo: combo.slice(), frets: frets.slice(), notes: notes}; }
+          if (span > 3 && score < barreScore){ barreScore = score; barreBest = {combo: combo.slice(), frets: frets.slice(), notes: notes}; }
+          if (span > 3 || barreGap) return;
           if (score < bestScore){ bestScore = score; best = {combo: combo.slice(), frets: frets.slice(), notes: notes}; }
         });
         return;
       }
       octaveOptions[idx].forEach(function(opt){ chosen[idx] = opt; tryOctaves(idx + 1); });
     })(0);
-    return best;
+    return best || spanBest || barreBest || fallbackBest;
   }
   ex.events.forEach(function(ev, idx){
     if (!ev.notes.length){ flushSegment(); result[idx] = []; return; }
@@ -2111,13 +2136,45 @@ function computeFingerings(ex){
       return assign.frets[a] - assign.frets[b] || assign.combo[a] - assign.combo[b];
     });
     var fingerOf = {};
-    var distinctFrets = [];
-    fretOrder.forEach(function(noteIdx){
-      var f = assign.frets[noteIdx];
-      if (f === 0){ fingerOf[noteIdx] = 0; return; }
-      if (distinctFrets.indexOf(f) < 0) distinctFrets.push(f);
-      fingerOf[noteIdx] = Math.min(4, distinctFrets.indexOf(f) + 1);
-    });
+    var bookPinned = ev.fingering && ev.fingering.length === ev.notes.length;
+    if (bookPinned){
+      // Book grips are barre shapes, so one finger stays across a fret unless a string between
+      // its notes is unplayed or played lower, where the finger would fret that string too.
+      var fingerCounter = 0;
+      var prevFret = null;
+      var prevString = null;
+      fretOrder.forEach(function(noteIdx){
+        var f = assign.frets[noteIdx];
+        if (f === 0){ fingerOf[noteIdx] = 0; return; }
+        if (prevFret === null || f !== prevFret){
+          fingerCounter++;
+        } else {
+          var loString = Math.min(prevString, assign.combo[noteIdx]);
+          var hiString = Math.max(prevString, assign.combo[noteIdx]);
+          for (var midString = loString + 1; midString < hiString; midString++){
+            var midIdx = assign.combo.indexOf(midString);
+            if (midIdx < 0 || assign.frets[midIdx] <= f){ fingerCounter++; break; }
+          }
+        }
+        fingerOf[noteIdx] = Math.min(4, fingerCounter);
+        prevFret = f;
+        prevString = assign.combo[noteIdx];
+      });
+    } else {
+      // Separated runs at the same fret take separate fingers, so no finger covers
+      // strings with another string between them.
+      var fingerCounter = 0;
+      var prevFret = null;
+      var prevString = null;
+      fretOrder.forEach(function(noteIdx){
+        var f = assign.frets[noteIdx];
+        if (f === 0){ fingerOf[noteIdx] = 0; return; }
+        if (prevFret === null || f !== prevFret || Math.abs(prevString - assign.combo[noteIdx]) > 1) fingerCounter++;
+        fingerOf[noteIdx] = Math.min(4, fingerCounter);
+        prevFret = f;
+        prevString = assign.combo[noteIdx];
+      });
+    }
     result[idx] = assign.frets.map(function(f, i){
       return {s: assign.combo[i], f: f, finger: fingerOf[i]};
     });
