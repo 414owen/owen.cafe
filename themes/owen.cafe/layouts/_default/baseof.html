@@ -14,7 +14,7 @@
 
   {{/* Square */}}
   {{ if false }}
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' style='background:%23{{ $.Site.Data.style.colors.highlight }}'></svg>"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' style='background:%23{{ (index (hugo.Data) "style").colors.highlight }}'></svg>"/>
   {{ end }}
 
   {{ $syntax := resources.Get "css/syntax.css" | minify | fingerprint }}
