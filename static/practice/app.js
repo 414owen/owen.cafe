@@ -2701,14 +2701,46 @@ var metronomeNextTime = 0;
 var metronomeBpm = 60;
 var metronomeExId = null;
 var currentPlayback = null;
+var playbackRequestId = 0;
 var DEFAULT_BPM = 80;
 function clampBpm(value){
   var bpm = Math.round(value);
   if (!isFinite(bpm)) return DEFAULT_BPM;
   return Math.max(30, Math.min(300, bpm));
 }
+var audioUnlockPlayed = false;
+function unlockAudioPlayback(){
+  // iOS Safari mutes Web Audio while the ring or silent switch is on, but
+  // not media elements. Playing one silent sample inside the tap puts the
+  // page in the playback audio category, and the AudioSession API asks for
+  // the same category directly where Safari supports it.
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch(e){}
+  if (audioUnlockPlayed) return;
+  audioUnlockPlayed = true;
+  try {
+    var silent = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhAAQACABAAZGF0mQAAAAAA');
+    var played = silent.play();
+    if (played && played.catch) played.catch(function(){});
+  } catch(e){}
+}
+function discardAudioContext(){
+  if (!audioCtx) return;
+  try { audioCtx.close(); } catch(e){}
+  audioCtx = null;
+  metronomeMaster = null;
+  metronomeRunGain = null;
+  pluckBufferCache = {};
+  pickNoiseBuffer = null;
+}
 function ensureAudioContext(){
   try {
+    // iOS Safari puts a context into the non-standard interrupted state
+    // after the page is backgrounded, and resume() does not reliably revive
+    // a context in that state. Replace it instead of scheduling tones on a
+    // clock that never advances, which left Start and Play silent.
+    if (audioCtx && audioCtx.state === 'interrupted') discardAudioContext();
     if (!audioCtx){
       var AudioContextCtor = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextCtor) return null;
@@ -2716,10 +2748,24 @@ function ensureAudioContext(){
       metronomeMaster = audioCtx.createGain();
       metronomeMaster.connect(audioCtx.destination);
       applyMetronomeVolume();
+      unlockAudioPlayback();
     }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state !== 'running') audioCtx.resume();
     return audioCtx;
   } catch(e){ return null; }
+}
+function ensureAudioContextReady(){
+  // Callers schedule tones against the audio clock, so wait until resume()
+  // has actually run the context instead of scheduling on a frozen clock.
+  var ctx = ensureAudioContext();
+  if (!ctx) return Promise.resolve(null);
+  if (ctx.state === 'running') return Promise.resolve(ctx);
+  var resumePromise = null;
+  try { resumePromise = ctx.resume(); } catch(e){ return Promise.resolve(null); }
+  if (!resumePromise || !resumePromise.then) return Promise.resolve(ctx);
+  return resumePromise.then(function(){
+    return ctx.state === 'running' ? ctx : null;
+  }, function(){ return null; });
 }
 function applyMetronomeVolume(){
   if (metronomeMaster && audioCtx) metronomeMaster.gain.setTargetAtTime(Math.pow(state.metronomeVolume, 1.5), audioCtx.currentTime, 0.02);
@@ -2782,17 +2828,19 @@ function metronomeScheduler(){
 }
 function startMetronome(exId, bpm){
   stopMetronome();
+  var runId = metronomeRunId;
   metronomeExId = exId;
   metronomeBpm = clampBpm(bpm);
   metronomeBeatIndex = 0;
-  var ctx = ensureAudioContext();
-  if (!ctx){ updateMetronomeBar(); return; }
-  metronomeRunGain = ctx.createGain();
-  metronomeRunGain.connect(metronomeMaster);
-  metronomeNextTime = ctx.currentTime + 0.08;
-  metronomeTimerId = setInterval(metronomeScheduler, 40);
-  metronomeScheduler();
-  updateMetronomeBar();
+  ensureAudioContextReady().then(function(ctx){
+    if (!ctx || runId !== metronomeRunId) return;
+    metronomeRunGain = ctx.createGain();
+    metronomeRunGain.connect(metronomeMaster);
+    metronomeNextTime = ctx.currentTime + 0.08;
+    metronomeTimerId = setInterval(metronomeScheduler, 40);
+    metronomeScheduler();
+    updateMetronomeBar();
+  });
 }
 function stopMetronome(){
   metronomeRunId++;
@@ -2927,6 +2975,7 @@ function clearPlaybackHighlight(){
   document.querySelectorAll('.playback-active').forEach(function(el){ el.classList.remove('playback-active'); });
 }
 function stopPlayback(){
+  playbackRequestId++;
   clearPlaybackHighlight();
   if (!currentPlayback){ syncListenButtons(); return; }
   var playback = currentPlayback;
@@ -2945,43 +2994,46 @@ function toggleListen(ex, bpm, events, holder){
   if (currentPlayback && currentPlayback.exId === ex.id){ stopPlayback(); return; }
   stopPlayback();
   if (practiceTimer) cancelPracticeTimer(practiceTimer.exId);
-  var ctx = ensureAudioContext();
-  if (!ctx || !events || !events.length) return;
-  var gainNode = ctx.createGain();
-  gainNode.gain.value = 0.9;
-  var compressor = ctx.createDynamicsCompressor();
-  compressor.threshold.value = -20;
-  compressor.knee.value = 18;
-  compressor.ratio.value = 3;
-  compressor.attack.value = 0.003;
-  compressor.release.value = 0.24;
-  gainNode.connect(compressor);
-  compressor.connect(ctx.destination);
-  var playback = {exId: ex.id, gainNode: gainNode, endTimer: null, holder: holder || null, highlightTimers: []};
-  currentPlayback = playback;
-  if (playback.holder) playback.holder.classList.add('playback-active');
-  var beatSeconds = 60 / clampBpm(bpm);
-  var when = ctx.currentTime + 0.09;
-  var startWhen = when;
-  events.forEach(function(ev){
-    var durSeconds = eventBeats(ev) * beatSeconds;
-    if (ev.notes.length){
-      var velocity = ev.notes.length > 1 ? 0.13 : 0.2;
-      ev.notes.forEach(function(n){ scheduleTone(gainNode, n.m, when, durSeconds, velocity); });
-    }
-    var gi = ex.events.indexOf(ev);
-    if (playback.holder && gi >= 0){
-      playback.highlightTimers.push(setTimeout(function(){
-        if (currentPlayback !== playback || !playback.holder._noteEls) return;
-        playback.holder.querySelectorAll('.note-playing').forEach(function(el){ el.classList.remove('note-playing'); });
-        var el = playback.holder._noteEls[gi];
-        if (el) el.classList.add('note-playing');
-      }, Math.max(0, (when - ctx.currentTime) * 1000)));
-    }
-    when += durSeconds;
+  var requestId = ++playbackRequestId;
+  ensureAudioContextReady().then(function(ctx){
+    if (requestId !== playbackRequestId) return;
+    if (!ctx || !events || !events.length) return;
+    var gainNode = ctx.createGain();
+    gainNode.gain.value = 0.9;
+    var compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -20;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 3;
+    compressor.attack.value = 0.003;
+    compressor.release.value = 0.24;
+    gainNode.connect(compressor);
+    compressor.connect(ctx.destination);
+    var playback = {exId: ex.id, gainNode: gainNode, endTimer: null, holder: holder || null, highlightTimers: []};
+    currentPlayback = playback;
+    if (playback.holder) playback.holder.classList.add('playback-active');
+    var beatSeconds = 60 / clampBpm(bpm);
+    var when = ctx.currentTime + 0.09;
+    var startWhen = when;
+    events.forEach(function(ev){
+      var durSeconds = eventBeats(ev) * beatSeconds;
+      if (ev.notes.length){
+        var velocity = ev.notes.length > 1 ? 0.13 : 0.2;
+        ev.notes.forEach(function(n){ scheduleTone(gainNode, n.m, when, durSeconds, velocity); });
+      }
+      var gi = ex.events.indexOf(ev);
+      if (playback.holder && gi >= 0){
+        playback.highlightTimers.push(setTimeout(function(){
+          if (currentPlayback !== playback || !playback.holder._noteEls) return;
+          playback.holder.querySelectorAll('.note-playing').forEach(function(el){ el.classList.remove('note-playing'); });
+          var el = playback.holder._noteEls[gi];
+          if (el) el.classList.add('note-playing');
+        }, Math.max(0, (when - ctx.currentTime) * 1000)));
+      }
+      when += durSeconds;
+    });
+    currentPlayback.endTimer = setTimeout(stopPlayback, Math.max(300, (when - startWhen) * 1000 + 250));
+    syncListenButtons();
   });
-  currentPlayback.endTimer = setTimeout(stopPlayback, Math.max(300, (when - startWhen) * 1000 + 250));
-  syncListenButtons();
 }
 function modalListenEvents(ex){
   if (state.options.loop){
