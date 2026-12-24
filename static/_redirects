@@ -1,0 +1,3 @@
+# The practice app now lives on its own subdomain
+/practice https://practice.owen.cafe/ 301
+/practice/* https://practice.owen.cafe/:splat 301
